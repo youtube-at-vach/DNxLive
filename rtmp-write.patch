@@ -4,7 +4,7 @@
      }
  }
  
-+// DNx Live: coalesce the original wire bytes within a single RTMP message.
++// DNx Live (2026-12-18): coalesce the original wire bytes within a single RTMP message.
 +// Avoid a separate TLS record and socket write for each tiny chunk header.
 +#define RTMP_WRITE_BLOCK 16384
 +static int stage_bytes(URLContext *h, uint8_t *block, int *used,

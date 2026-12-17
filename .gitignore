@@ -1,5 +1,6 @@
 # Local builds, SDKs and test results
 .build/
+Relink/
 *.app/
 *.dSYM/
 *.o

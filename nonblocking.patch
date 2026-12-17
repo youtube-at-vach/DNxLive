@@ -5,7 +5,7 @@
      SSLGetBufferedReadSize(c->ssl_context, &available);
      if (available)
          size = FFMIN(available, size);
-+    // DNx Live: propagate nonblocking RTMP reads to the TCP layer.
++    // DNx Live (2026-12-18): propagate nonblocking RTMP reads to the TCP layer.
 +    int saved_flags = c->tls_shared.tcp->flags;
 +    c->tls_shared.tcp->flags = (saved_flags & ~AVIO_FLAG_NONBLOCK)
 +                             | (h->flags & AVIO_FLAG_NONBLOCK);

@@ -1,0 +1,58 @@
+name: Check macOS release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Published version, e.g. 0.8.1'
+        required: true
+        type: string
+      sha256:
+        description: 'Expected SHA-256 of the Universal app ZIP'
+        required: true
+        type: string
+permissions: {}
+
+jobs:
+  launch:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            cpu: arm64
+          - runner: macos-15-intel
+            cpu: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 5
+    steps:
+      - name: Verify published app and render both languages
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          DIGEST: ${{ inputs.sha256 }}
+          CPU: ${{ matrix.cpu }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          [[ "$(uname -m)" == "$CPU" ]]
+          sw_vers
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION/DNxLive-$VERSION-macOS-Universal.zip"
+          curl --fail --location --retry 3 --output app.zip "$url"
+          echo "$DIGEST  app.zip" | shasum -a 256 -c -
+          ditto -x -k app.zip .
+          app='DNx Live.app'
+          exe="$app/Contents/MacOS/DNxLive"
+          codesign --verify --strict --all-architectures "$app"
+          lipo "$exe" -verify_arch arm64 x86_64
+          [[ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" == "$VERSION" ]]
+          mkdir .build
+          for lang in en ja; do
+            arch "-$CPU" "$exe" -AppleLanguages "($lang)" --render-ui
+            test -s .build/ui.png
+            mv .build/ui.png ".build/$lang.png"
+            sips -g pixelWidth -g pixelHeight ".build/$lang.png"
+          done
+          if cmp -s .build/en.png .build/ja.png; then
+            echo "Both language renders are identical" >&2
+            exit 1
+          fi

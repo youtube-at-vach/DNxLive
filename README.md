@@ -1,6 +1,6 @@
 # DNx Live
 
-[日本語の説明はこちら](README.ja.md) · [Build](#build-on-macos) · [OBS over SDI](#stream-an-obs-scene-over-sdi) · [Troubleshooting](#troubleshooting)
+[Download for Mac](https://github.com/youtube-at-vach/DNxLive/releases/latest) · [日本語の説明はこちら](README.ja.md) · [Build](#build-on-macos) · [OBS over SDI](#stream-an-obs-scene-over-sdi) · [Troubleshooting](#troubleshooting)
 
 **Stream to YouTube Live with the H.265 hardware encoder in an Avid Artist DNxIQ.** DNx Live is a small macOS app for a camera, a switcher or an OBS program feed. The DNxIQ encodes 10-bit HEVC. The Mac encodes stereo AAC and sends both over RTMPS without re-encoding the video.
 
@@ -11,14 +11,23 @@
 ## What you need
 
 - An **Avid Artist DNxIQ** with its hardware encoder available in Desktop Video. The app selects the first device whose model name contains `DNxIQ`.
-- macOS 14 or later, Apple’s Command Line Tools for Xcode, and the **Blackmagic DeckLink SDK 14.4** for building.
+- macOS 14 Sonoma or later on Intel or Apple silicon, with a [Desktop Video driver](https://www.blackmagicdesign.com/support/family/capture-and-playback) that supports your device and OS.
 - A progressive HDMI or SDI input supported by the device’s H.265 encoder. OBS is optional.
 
-Development and testing used an Intel Mac, macOS Sonoma 14.8.9, Swift 6.0.3 and Desktop Video 14.5. Apple silicon, other DeckLink models and 4K full-duplex loopback remain unverified.
+Hardware testing used an Intel Mac, macOS Sonoma 14.8.9 and Desktop Video 14.5. Capture with DNxIQ on Apple silicon, other DeckLink models and 4K full-duplex loopback remain unverified.
+
+## Install the Universal app
+
+1. Open [Releases](https://github.com/youtube-at-vach/DNxLive/releases/latest) and download the file ending in **macOS-Universal.zip**. One app runs natively on both CPU families. No SDK or developer tools are needed to run it.
+2. Extract the ZIP and drag **DNx Live.app** to Applications. The release also provides SHA-256 checksums. Verify the ZIP in Terminal with `shasum -a 256` followed by a space and the path to the ZIP.
+3. The app is **ad hoc signed and has not been notarized by Apple**. If macOS cannot verify the developer, check the source and checksum before deciding whether to open it. See [Apple’s instructions](https://support.apple.com/en-us/102445). Do not override a malware or damage warning.
+4. Connect the DNxIQ and start with the **10-Second Test**. Keep your key private.
+
+The optional **Relink.zip** includes the [FFmpeg](https://ffmpeg.org/) 8.1.4 source archive, patches, app sources and bridge objects. The app uses FFmpeg under [LGPL 2.1 or later](Licenses/LGPL-2.1.txt). See [relink instructions](THIRD_PARTY.md#replacing-ffmpeg-in-a-release).
 
 ## Build on macOS
 
-This is a source distribution. Install [Desktop Video](https://www.blackmagicdesign.com/support/family/capture-and-playback) and download the [DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk) separately. The SDK link points to the latest release. For this build, look for **Desktop Video 14.4 SDK** in Blackmagic Design’s Support Center. Install the command line tools with `xcode-select --install` if needed.
+For a source build, download the [DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk) separately. The SDK link points to the latest release. For this build, look for **Desktop Video 14.4 SDK** in Blackmagic Design’s Support Center. Install the command line tools with `xcode-select --install` if needed. The release was built with Swift 6.0.3.
 
 ```sh
 git clone https://github.com/youtube-at-vach/DNxLive.git
@@ -75,6 +84,8 @@ This setup uses the physical input and requires full duplex. The app allows simu
 **Save on Mac** is optional. The key is stored in plain text at `~/Library/Application Support/DNx Live/stream.key` (directory `0700`, file `0600`). Other processes running as your user can read it. **Delete** removes the file. Clearing the field only clears the current entry. Never include a real key in a bug report.
 
 ## Development and licensing
+
+Run `./release.sh` from a clean Git checkout to build both architectures and package the Universal app, relink kit and checksums locally. The script prints the output directory and does not upload anything.
 
 `./test.sh` builds the app and runs synthetic tests, including a local RTMPS receiver on `127.0.0.1`. Tests also need Python 3 and OpenSSL with `req -addext` support. Use `--burst` to simulate a bitrate spike or `--device` for a read-only check that requires a connected DNxIQ with a usable input.
 

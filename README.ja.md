@@ -1,6 +1,6 @@
 # DNx Live
 
-[English](README.md) · [ビルド方法](#ビルド方法) · [OBSとの連携](#obsの映像をsdiで戻す) · [困ったときは](#困ったときは)
+[Mac版をダウンロード](https://github.com/youtube-at-vach/DNxLive/releases/latest) · [English](README.md) · [ビルド方法](#ビルド方法) · [OBSとの連携](#obsの映像をsdiで戻す) · [困ったときは](#困ったときは)
 
 **Avid Artist DNxIQのH.265ハードウェアエンコーダーを使って、YouTube Liveへ配信するmacOSアプリです。** カメラやスイッチャーの映像に加え、OBSで作った番組もSDIのループ接続で配信できます。DNxIQが10 bitのHEVC映像を生成し、Macは映像を再圧縮せず、ステレオAAC音声と合わせてRTMPSで送ります。
 
@@ -11,14 +11,23 @@
 ## 必要なもの
 
 - **Avid Artist DNxIQ** と、ハードウェアエンコーダーを使用できるDesktop Video。機種名に `DNxIQ` を含む最初の1台を使います。
-- macOS 14以降。ビルドにはCommand Line Tools for Xcodeと **Blackmagic DeckLink SDK 14.4** を使います。
+- macOS 14 Sonoma以降のIntel MacまたはAppleシリコン搭載Mac。機器とOSに対応した[Desktop Videoドライバー](https://www.blackmagicdesign.com/jp/support/family/capture-and-playback)が必要です。
 - DNxIQのH.265エンコーダーが対応するプログレッシブのHDMIまたはSDI入力。OBSは任意です。
 
-開発・検証環境はIntel Mac、macOS Sonoma 14.8.9、Swift 6.0.3、Desktop Video 14.5です。Appleシリコン、他のDeckLink機種、4Kでの同時入出力は未検証です。
+実機検証の環境はIntel Mac、macOS Sonoma 14.8.9、Desktop Video 14.5です。AppleシリコンでのDNxIQの取り込み、他のDeckLink機種、4Kでの同時入出力は未検証です。
+
+## ビルド済みアプリのインストール
+
+1. [リリースページ](https://github.com/youtube-at-vach/DNxLive/releases/latest)で末尾が **macOS-Universal.zip** のファイルをダウンロードします。IntelとAppleシリコンに共通のアプリです。実行にはSDKや開発ツールは不要です。
+2. ZIPを展開し、**DNx Live.app** を「アプリケーション」に移動します。ターミナルで `shasum -a 256` に続けて空白とZIPのパスを入力すると、配布ページのSHA-256と照合できます。
+3. **アドホック署名で、Appleの公証は受けていません。** 開発元を確認できないと表示されたら、配布元とチェックサムを確認し、[Appleの案内](https://support.apple.com/ja-jp/102445)をご覧ください。破損やマルウェアの警告が出た場合は開かないでください。
+4. DNxIQを接続し、最初はキー不要の「10秒テスト」で確認してください。
+
+別添の **Relink.zip** は開発者向けです。[FFmpeg](https://ffmpeg.org/) 8.1.4のソース一式とパッチ、アプリのソース、再リンク用オブジェクトを収録しています。FFmpegは[LGPL 2.1以降](Licenses/LGPL-2.1.txt)の条件で使用しています。[再リンク手順](THIRD_PARTY.md#replacing-ffmpeg-in-a-release)もご覧ください。
 
 ## ビルド方法
 
-このリポジトリではソースコードを公開しています。[Desktop Video](https://www.blackmagicdesign.com/jp/support/family/capture-and-playback)をインストールし、[DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk)を別途ダウンロードして展開してください。SDKのリンク先は最新版です。今回のバージョンに合わせる場合はサポートセンターで **Desktop Video 14.4 SDK** を探してください。開発ツールがない場合は `xcode-select --install` でインストールできます。
+自分でビルドする場合は[DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk)を別途ダウンロードして展開してください。SDKのリンク先は最新版です。今回のバージョンに合わせる場合はサポートセンターで **Desktop Video 14.4 SDK** を探してください。開発ツールがない場合は `xcode-select --install` でインストールできます。配布版のビルドにはSwift 6.0.3を使いました。
 
 ```sh
 git clone https://github.com/youtube-at-vach/DNxLive.git
@@ -75,6 +84,8 @@ open "DNx Live.app"
 「このMacに保存」は任意です。保存先は `~/Library/Application Support/DNx Live/stream.key` です。フォルダは `0700`、ファイルは `0600` ですが、平文なので同じユーザー権限の別のプログラムから読み取れます。「削除」は保存ファイルを消し、入力欄横の×は入力内容だけを消します。不具合報告に実際のキーを含めないでください。
 
 ## 開発とライセンス
+
+変更をコミットした状態で `./release.sh` を実行すると、Universal版アプリ、再リンク用キット、チェックサムをローカルで生成し、出力先を表示します。自動アップロードは行いません。
 
 `./test.sh` でビルドと合成素材によるテストを行います。RTMPS試験の送信先はMac内の `127.0.0.1` です。テストにはPython 3と `req -addext` 対応のOpenSSLも必要です。`--burst` を付けるとビットレートの急上昇を模擬します。`--device` を付けると接続機器を読み取り専用で照会します。この場合は使用可能な入力信号が必要です。
 

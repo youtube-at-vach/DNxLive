@@ -6,6 +6,14 @@ mkdir -p .build
 cd .build
 version=8.1.4
 pkg=ffmpeg-$version
+arch="${DNX_ARCH:-$(uname -m)}"
+case "$arch" in
+  arm64|x86_64) ;;
+  *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
+esac
+if [[ ! -f $pkg.tar.xz && -f ../Relink/$pkg.tar.xz ]]; then
+  cp "../Relink/$pkg.tar.xz" .
+fi
 if [[ ! -f $pkg.tar.xz ]]; then
   curl -fL --retry 2 "https://ffmpeg.org/releases/$pkg.tar.xz" -o "$pkg.tar.xz.part"
   mv "$pkg.tar.xz.part" "$pkg.tar.xz"
@@ -14,7 +22,9 @@ echo "8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac  $pkg.tar
 if [[ ! -d $pkg ]]; then tar -xf "$pkg.tar.xz"; fi
 cd "$pkg"
 if [[ ! -f ffbuild/config.mak ]]; then
-  ./configure --disable-everything --disable-autodetect --disable-doc --disable-debug \
+  target=(--arch="$arch" --target-os=darwin --cc="clang -arch $arch" --cxx="clang++ -arch $arch" --objcc="clang -arch $arch")
+  if [[ "$arch" != "$(uname -m)" ]]; then target+=(--enable-cross-compile); fi
+  ./configure "${target[@]}" --disable-everything --disable-autodetect --disable-doc --disable-debug \
     --disable-avfilter --disable-avdevice --disable-swscale --disable-x86asm \
     --disable-ffplay --disable-ffmpeg --enable-ffprobe --enable-securetransport \
     --enable-protocol=file,tcp,tls,rtmp,rtmps --enable-muxer=flv \

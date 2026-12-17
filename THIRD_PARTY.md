@@ -1,10 +1,10 @@
 # Third-party software
 
-The [MIT license](LICENSE) covers the original DNx Live code, icon, tests and documentation. The third-party components below have their own terms. This repository distributes source and build instructions. It does not include an application binary.
+The [MIT license](LICENSE) covers the original DNx Live code, icon, tests and documentation. The third-party components below have their own terms. Each binary [release](https://github.com/youtube-at-vach/DNxLive/releases) includes a matching source and relink kit as a separate download.
 
 ## Blackmagic Design
 
-Download the [DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk) directly from Blackmagic Design. The build uses the headers and DeckLinkAPIDispatch.cpp from Mac/include in the local SDK. The SDK, its samples, documentation and the Desktop Video driver are separate from this repository. See the [DeckLink SDK agreement](https://www.blackmagicdesign.com/EULA/DeckLinkSDK) and the notices in your SDK files.
+The build uses headers and DeckLinkAPIDispatch.cpp from Mac/include in the local [DeckLink SDK](https://www.blackmagicdesign.com/desktopvideo_sdk). Compiled dispatch code is part of the application and its bridge objects. See the [Blackmagic Design notices](Licenses/DeckLink.txt) and the [DeckLink SDK agreement](https://www.blackmagicdesign.com/EULA/DeckLinkSDK). Obtain the SDK and Desktop Video driver separately from Blackmagic Design. Neither the SDK sources, samples and manuals nor the driver are bundled.
 
 ## FFmpeg
 
@@ -15,6 +15,16 @@ DNx Live statically links libraries from [FFmpeg](https://ffmpeg.org/), configur
 | [nonblocking.patch](nonblocking.patch) | tls_securetransport.c, © 2015 rcombs | Pass the nonblocking flag through to the TCP socket when reading TLS. |
 | [rtmp-write.patch](rtmp-write.patch) | rtmppkt.c, © 2009 Konstantin Shishkov | Group small writes into blocks of up to 16 KiB per RTMP message. |
 
-Patch changes © 2026 youtube-at-vach. See [deps.sh](deps.sh) for the build configuration. To relink against a modified copy, edit the extracted sources under `.build/ffmpeg-8.1.4`, run `make -C .build/ffmpeg-8.1.4` and then `./build.sh`. Before distributing binaries, review the applicable licenses and [FFmpeg’s guidance](https://ffmpeg.org/legal.html).
+Patch changes © 2026 youtube-at-vach. See [FFmpeg’s guidance](https://ffmpeg.org/legal.html) and [deps.sh](deps.sh) for the exact configuration.
+
+### Replacing FFmpeg in a release
+
+Use the **Relink.zip** asset from the same release. It contains the complete DNx Live sources, the original FFmpeg source archive, both patches and a compiled C++ bridge for each CPU. You may modify the app for personal use and reverse engineer it to debug those modifications.
+
+1. Extract the kit on a Mac with Command Line Tools for Xcode. In Terminal, change into the extracted directory. A separate DeckLink SDK is unnecessary for this procedure.
+2. Run `./deps.sh` to unpack, patch and build the included FFmpeg sources for the current CPU. Change files under `.build/ffmpeg-8.1.4` as desired.
+3. Run `make -C .build/ffmpeg-8.1.4` and `./build.sh --relink`. The script links the Swift sources, the matching bridge object and the rebuilt static libraries, then signs the resulting local app ad hoc.
+
+To target the other CPU, start in a fresh copy of the kit and set `export DNX_ARCH=arm64` or `export DNX_ARCH=x86_64` before step 2. To rebuild the C++ bridge itself, install the SDK and use the normal source build in the README.
 
 DNx Live is an independent project. The product names mentioned here belong to their respective owners.

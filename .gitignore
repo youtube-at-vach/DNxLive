@@ -1,0 +1,44 @@
+# Local builds, SDKs and test results
+.build/
+*.app/
+*.dSYM/
+*.o
+*.a
+*.dylib
+*.framework/
+Blackmagic DeckLink SDK*/
+DeckLinkSDK*/
+*.zip
+*.tar.*
+*.dmg
+*.pkg
+
+# Private configuration and credentials
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.mobileprovision
+*.xcuserstate
+xcuserdata/
+
+# Local measurements, captures and old working notes
+Docs/monitor/
+*.log
+logs/
+recordings/
+*.flv
+*.mp4
+*.mkv
+*.mov
+*.m4v
+*.hevc
+*.h265
+*.bin
+*.wav
+*.pcm
+.DS_Store
+._*
+__pycache__/

@@ -1,0 +1,2 @@
+"NSCameraUsageDescription" = "DNx Live uses video from the DNxIQ for previews, local tests and streaming.";
+"NSMicrophoneUsageDescription" = "DNx Live uses stereo audio from the DNxIQ for monitoring, local tests and streaming.";

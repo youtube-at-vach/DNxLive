@@ -1,0 +1,15 @@
+--- libavformat/tls_securetransport.c
++++ libavformat/tls_securetransport.c
+@@ -367,7 +367,12 @@
+     int ret;
+     SSLGetBufferedReadSize(c->ssl_context, &available);
+     if (available)
+         size = FFMIN(available, size);
++    // DNx Live: propagate nonblocking RTMP reads to the TCP layer.
++    int saved_flags = c->tls_shared.tcp->flags;
++    c->tls_shared.tcp->flags = (saved_flags & ~AVIO_FLAG_NONBLOCK)
++                             | (h->flags & AVIO_FLAG_NONBLOCK);
+     ret = SSLRead(c->ssl_context, buf, size, &processed);
++    c->tls_shared.tcp->flags = saved_flags;
+     ret = map_ssl_error(ret, processed);
+     if (ret > 0)

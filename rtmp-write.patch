@@ -1,0 +1,79 @@
+--- libavformat/rtmppkt.c
++++ libavformat/rtmppkt.c
+@@ -310,11 +310,35 @@
+     }
+ }
+ 
++// DNx Live: coalesce the original wire bytes within a single RTMP message.
++// Avoid a separate TLS record and socket write for each tiny chunk header.
++#define RTMP_WRITE_BLOCK 16384
++static int stage_bytes(URLContext *h, uint8_t *block, int *used,
++                       const uint8_t *src, int size)
++{
++    while (size > 0) {
++        int n = FFMIN(RTMP_WRITE_BLOCK - *used, size);
++        memcpy(block + *used, src, n);
++        *used += n;
++        src += n;
++        size -= n;
++        if (*used == RTMP_WRITE_BLOCK) {
++            int ret = ffurl_write(h, block, *used);
++            if (ret < 0)
++                return ret;
++            *used = 0;
++        }
++    }
++    return 0;
++}
++
+ int ff_rtmp_packet_write(URLContext *h, RTMPPacket *pkt,
+                          int chunk_size, RTMPPacket **prev_pkt_ptr,
+                          int *nb_prev_pkt)
+ {
+     uint8_t pkt_hdr[18], *p = pkt_hdr;
++    uint8_t block[RTMP_WRITE_BLOCK];
++    int used = 0;
+     int basic_hdr_size;
+     int mode = RTMP_PS_TWELVEBYTES;
+     int off = 0;
+@@ -384,34 +408,30 @@
+     prev_pkt[pkt->channel_id].ts_field   = pkt->ts_field;
+     prev_pkt[pkt->channel_id].extra      = pkt->extra;
+ 
+-    // FIXME:
+-    // Writing packets is currently not optimized to minimize system calls.
+-    // Since system calls flush on exit which we cannot change in a system-independant way.
+-    // We should fix this behavior and by writing packets in a single or in as few as possible system calls.
+-    // Protocols like TCP and RTMP should benefit from this when enabling TCP_NODELAY.
+-
+-    if ((ret = ffurl_write(h, pkt_hdr, p - pkt_hdr)) < 0)
++    if ((ret = stage_bytes(h, block, &used, pkt_hdr, p - pkt_hdr)) < 0)
+         return ret;
+     written = p - pkt_hdr + pkt->size;
+     pkt_hdr[0] |= RTMP_PS_ONEBYTE << 6;
+     while (off < pkt->size) {
+         int towrite = FFMIN(chunk_size, pkt->size - off);
+-        if ((ret = ffurl_write(h, pkt->data + off, towrite)) < 0)
++        if ((ret = stage_bytes(h, block, &used, pkt->data + off, towrite)) < 0)
+             return ret;
+         off += towrite;
+         if (off < pkt->size) {
+-            if ((ret = ffurl_write(h, pkt_hdr, basic_hdr_size)) < 0)
++            if ((ret = stage_bytes(h, block, &used, pkt_hdr, basic_hdr_size)) < 0)
+                 return ret;
+             written += basic_hdr_size;
+             if (pkt->ts_field == 0xFFFFFF) {
+                 uint8_t ts_header[4];
+                 AV_WB32(ts_header, timestamp);
+-                if ((ret = ffurl_write(h, ts_header, 4)) < 0)
++                if ((ret = stage_bytes(h, block, &used, ts_header, 4)) < 0)
+                     return ret;
+                 written += 4;
+             }
+         }
+     }
++    if (used && (ret = ffurl_write(h, block, used)) < 0)
++        return ret;
+     return written;
+ }
+ 

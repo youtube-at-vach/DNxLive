@@ -20,7 +20,9 @@ jobs:
         include:
           - runner: macos-15
             cpu: arm64
-          - runner: macos-15-intel
+          # SwiftUI Canvas aborts in the macOS 15 Intel VM's Metal loader.
+          # https://github.com/actions/runner-images/issues/15251
+          - runner: macos-26-intel
             cpu: x86_64
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 5
